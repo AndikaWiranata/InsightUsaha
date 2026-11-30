@@ -27,8 +27,30 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
     return { error: msg, fields: { email } };
   }
   // Admin tidak punya usaha untuk dianalisis, jadi langsung ke panel admin.
-  const { data: profile } = await sb.from('profiles').select('role').eq('id', data.user!.id).single();
+  const user = data.user;
+  if (!user) return { error: 'Login berhasil, tetapi sesi akun belum tersedia. Coba masuk lagi.', fields: { email } };
+
+  const { data: profile, error: profileError } = await sb.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  if (profileError) {
+    return { error: 'Login berhasil, tetapi profil akun tidak bisa dibaca. Pastikan setup database Supabase selesai tanpa error.', fields: { email } };
+  }
+  if (!profile) {
+    return { error: 'Login berhasil, tetapi profil akun belum dibuat. Periksa trigger on_auth_user_created di Supabase.', fields: { email } };
+  }
   if (profile?.role === 'admin') redirect('/admin');
+
+  const { data: business, error: businessError } = await sb.from('businesses').select('id').eq('user_id', user.id).maybeSingle();
+  if (businessError) {
+    return { error: 'Login berhasil, tetapi data usaha tidak bisa dibaca. Pastikan setup database Supabase selesai tanpa error.', fields: { email } };
+  }
+  if (!business) {
+    return { error: 'Login berhasil, tetapi data usaha belum dibuat. Periksa trigger on_auth_user_created di Supabase.', fields: { email } };
+  }
+
+  const { data: subscription, error: subscriptionError } = await sb.from('subscriptions').select('id').eq('business_id', business.id).maybeSingle();
+  if (subscriptionError || !subscription) {
+    return { error: 'Login berhasil, tetapi data langganan belum dibuat. Periksa trigger on_auth_user_created di Supabase.', fields: { email } };
+  }
   redirect(safeNext(str(form, 'lanjut')));
 }
 
@@ -54,7 +76,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     return { fieldErrors: { email: 'Email ini sudah terdaftar. Silakan masuk atau gunakan fitur lupa kata sandi.' }, fields };
   }
   if (error) return { error: error.status === 429 ? 'Terlalu banyak pendaftaran. Coba lagi beberapa saat lagi.' : `Pendaftaran gagal: ${error.message}`, fields };
-  if (data.session) redirect('/data');
+  if (data.session) redirect('/dashboard');
   redirect(`/daftar/cek-email?email=${encodeURIComponent(fields.email)}`);
 }
 

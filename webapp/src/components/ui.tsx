@@ -55,6 +55,15 @@ export function Notice({ tone = 'info', children }: { tone?: 'info' | 'good' | '
   );
 }
 
+export function PageLoading({ label = 'Memuat halaman...' }: { label?: string }) {
+  return (
+    <div className="flex min-h-[35vh] items-center justify-center gap-3 text-ink-2" role="status">
+      <span className="h-5 w-5 shrink-0 rounded-full border-2 border-brand border-t-transparent motion-safe:animate-spin" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
+}
+
 export function PageTitle({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">

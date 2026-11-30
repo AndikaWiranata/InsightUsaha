@@ -10,6 +10,7 @@ create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
 create role authenticated;
 create role anon;
+create role service_role bypassrls;
 `;
 
 export async function freshDb(): Promise<PGlite> {
@@ -22,7 +23,6 @@ export async function freshDb(): Promise<PGlite> {
   // Tes berjalan sebagai role biasa agar RLS benar-benar berlaku (superuser melewati RLS).
   await db.exec(`
     grant usage on schema public, auth to authenticated;
-    grant select, insert, update, delete on all tables in schema public to authenticated;
     grant execute on all functions in schema public, auth to authenticated;
   `);
   return db;

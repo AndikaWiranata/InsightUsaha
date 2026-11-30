@@ -805,3 +805,10 @@ $$;
 
 revoke execute on function public.sales_rows(bigint, date, date) from public, anon;
 grant execute on function public.sales_rows(bigint, date, date) to authenticated;
+
+
+-- ===== 0008_table_grants.sql =====
+-- Table grants enable PostgREST access; RLS policies remain the boundary for user data.
+grant usage on schema public to anon, authenticated, service_role;
+grant all privileges on all tables in schema public to anon, authenticated, service_role;
+grant all privileges on all sequences in schema public to anon, authenticated, service_role;

@@ -1,30 +1,75 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { getAccount } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
-import { simulated } from '@/lib/payment';
+import { simulated, syncPaymentStatus } from '@/lib/payment';
 import * as F from '@/lib/format';
-import { Notice } from '@/components/ui';
-import { checkout } from './actions';
+import { Notice, PageLoading } from '@/components/ui';
+import { checkPayment, checkout } from './actions';
 import { str } from '../page-data';
 
 export const metadata: Metadata = { title: 'Langganan' };
 
-const PAY: Record<string, string> = { lunas: 'bg-good-soft text-good-ink', gagal: 'bg-bad-soft text-bad-ink', kedaluwarsa: 'border border-line text-muted' };
+const PAY: Record<string, string> = {
+  lunas: 'bg-good-soft text-good-ink',
+  menunggu: 'bg-warn-soft text-warn-ink',
+  gagal: 'bg-bad-soft text-bad-ink',
+  kedaluwarsa: 'border border-line text-muted',
+};
+const PAY_LABEL: Record<string, string> = {
+  lunas: 'Lunas',
+  menunggu: 'Menunggu',
+  gagal: 'Gagal',
+  kedaluwarsa: 'Kedaluwarsa',
+};
 
-export default async function Page({ searchParams }: PageProps<'/langganan'>) {
-  const [acc, sp] = await Promise.all([getAccount(), searchParams]);
+export default function Page({ searchParams }: PageProps<'/langganan'>) {
+  return (
+    <>
+      <h1 className="mb-6 text-2xl font-extrabold tracking-tight sm:text-3xl">Langganan</h1>
+      <Suspense fallback={<PageLoading label="Memuat informasi langganan..." />}>
+        <SubscriptionContent searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
+}
+
+async function SubscriptionContent({ searchParams }: { searchParams: PageProps<'/langganan'>['searchParams'] }) {
+  const [initialAccount, sp] = await Promise.all([getAccount(), searchParams]);
+  const ref = str(sp.ref);
+  let checkedStatus: string | null = null;
+  let checkFailed = false;
+  if (ref) {
+    try {
+      checkedStatus = await syncPaymentStatus(ref, initialAccount.business.id);
+    } catch (error) {
+      console.error('Gagal memeriksa status pembayaran setelah kembali dari Midtrans:', error);
+      checkFailed = true;
+    }
+  }
+  const acc = checkedStatus === 'lunas' ? await getAccount() : initialAccount;
   const sb = await supabaseServer();
   const { data: payments } = await sb.from('payments').select('*').order('created_at', { ascending: false }).limit(20);
   const status = str(sp.status);
+  const paymentStatus = checkedStatus ?? str(sp.paymentStatus);
   // Halaman ini dirender per permintaan (membaca sesi), jadi waktu sekarang aman dihitung di sini.
   const endsSoon = acc.isPro && !!acc.subscription.berakhir && new Date(acc.subscription.berakhir) < new Date(new Date().getTime() + 3 * 86400000);
 
   return (
     <>
-      <h1 className="mb-6 text-2xl font-extrabold tracking-tight sm:text-3xl">Langganan</h1>
-      {status === 'lunas' && <Notice tone="good">Pembayaran berhasil. Paket Pro sudah aktif!</Notice>}
+      {status === 'lunas' && (acc.isPro
+        ? <Notice tone="good">Pembayaran berhasil. Paket Pro sudah aktif!</Notice>
+        : <Notice tone="bad">Pembayaran lunas, tetapi paket Pro belum aktif. Muat ulang halaman atau hubungi dukungan jika status belum berubah.</Notice>)}
       {status === 'batal' && <Notice>Pembayaran dibatalkan.</Notice>}
       {status === 'gagal' && <Notice tone="bad">Gagal membuat tagihan pembayaran. Silakan coba lagi.</Notice>}
+      {paymentStatus === 'lunas' && status !== 'lunas' && (acc.isPro
+        ? <Notice tone="good">Pembayaran berhasil. Paket Pro sudah aktif!</Notice>
+        : <Notice tone="bad">Pembayaran lunas, tetapi paket Pro belum aktif. Muat ulang halaman atau hubungi dukungan jika status belum berubah.</Notice>)}
+      {paymentStatus === 'menunggu' && <Notice>Pembayaran masih menunggu konfirmasi Midtrans. Periksa lagi setelah beberapa saat.</Notice>}
+      {paymentStatus === 'gagal' && <Notice tone="bad">Pembayaran belum berhasil. Kamu bisa mencoba membuat tagihan baru.</Notice>}
+      {paymentStatus === 'kedaluwarsa' && <Notice tone="bad">Tagihan sudah kedaluwarsa. Buat tagihan baru untuk mencoba lagi.</Notice>}
+      {(checkFailed || paymentStatus === 'perlu_diperiksa') && <Notice tone="bad">Status pembayaran belum bisa diperiksa. Coba periksa lagi beberapa saat lagi.</Notice>}
+      {paymentStatus === 'tidak_ditemukan' && <Notice tone="bad">Tagihan tidak ditemukan untuk akun ini.</Notice>}
 
       <section className="card sm:p-7" aria-labelledby="paket-title">
         <h2 id="paket-title" className="text-sm font-semibold text-muted">Paket aktif</h2>
@@ -69,8 +114,18 @@ export default async function Page({ searchParams }: PageProps<'/langganan'>) {
                     <td>{p.metode ? String(p.metode).replace(/_/g, ' ').toUpperCase() : '–'}</td>
                     <td className="text-right tabular">{F.rupiah(p.jumlah)}</td>
                     <td>
-                      <span className={`tag ${PAY[p.status] ?? 'bg-warn-soft text-warn-ink'}`}>{p.status[0].toUpperCase() + p.status.slice(1)}</span>
-                      {p.status === 'menunggu' && p.url_pembayaran && <a href={p.url_pembayaran} className="ml-2 text-sm">Lanjutkan bayar</a>}
+                      <span className={`tag ${PAY[p.status] ?? 'bg-warn-soft text-warn-ink'}`}>{PAY_LABEL[p.status] ?? String(p.status)}</span>
+                      {p.status === 'menunggu' && (
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          {p.url_pembayaran && <a href={p.url_pembayaran} className="text-sm">Lanjutkan bayar</a>}
+                          {!simulated() && (
+                            <form action={checkPayment}>
+                              <input type="hidden" name="ref" value={p.ref_gateway} />
+                              <button className="btn-ghost min-h-11 px-2 text-sm">Periksa status</button>
+                            </form>
+                          )}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}

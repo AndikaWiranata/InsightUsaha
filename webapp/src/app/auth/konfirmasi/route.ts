@@ -5,8 +5,8 @@ import { supabaseServer } from '@/lib/supabase/server';
 /** Tautan dari email (verifikasi pendaftaran, atur ulang sandi) mendarat di sini. */
 export async function GET(req: NextRequest) {
   const url = req.nextUrl;
-  const next = url.searchParams.get('lanjut') ?? '/data';
-  const target = next.startsWith('/') && !next.startsWith('//') ? next : '/data';
+  const next = url.searchParams.get('lanjut') ?? '/dashboard';
+  const target = next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
   const sb = await supabaseServer();
 
   const code = url.searchParams.get('code');

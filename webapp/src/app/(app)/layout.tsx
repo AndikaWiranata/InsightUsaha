@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Logo } from '@/components/ui';
+import { Logo, PageLoading } from '@/components/ui';
 import { MobileNav, NavLink, ThemeToggle } from '@/components/client';
 import { Chat } from '@/components/chat';
 import { getAccount, getRole } from '@/lib/session';
@@ -15,7 +15,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
       </header>
       <main id="konten" className="min-w-0 flex-1 lg:pl-60">
         <div className="mx-auto max-w-6xl px-4 pt-5 pb-28 sm:px-6 lg:px-10 lg:pt-9">
-          <Suspense fallback={<p className="text-muted" role="status">Memuat…</p>}>{children}</Suspense>
+          <Suspense fallback={<PageLoading />}>{children}</Suspense>
         </div>
       </main>
       <Suspense fallback={null}><OwnerChat /></Suspense>
