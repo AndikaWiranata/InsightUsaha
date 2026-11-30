@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { getAccount, JENIS_USAHA } from '@/lib/session';
 import { ConfirmButton } from '@/components/client';
-import { Notice } from '@/components/ui';
+import { Notice, PageLoading } from '@/components/ui';
 import { deleteAccount, savePassword, saveProfile } from './actions';
 import { str } from '../page-data';
 
@@ -14,7 +15,15 @@ const ERR: Record<string, string> = {
   hapus: 'Kata sandi salah. Akun tidak dihapus.',
 };
 
-export default async function Page({ searchParams }: PageProps<'/pengaturan'>) {
+export default function Page({ searchParams }: PageProps<'/pengaturan'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat pengaturan..." />}>
+      <SettingsContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SettingsContent({ searchParams }: { searchParams: PageProps<'/pengaturan'>['searchParams'] }) {
   const [acc, sp] = await Promise.all([getAccount(), searchParams]);
   const b = acc.business;
   const error = str(sp.error);

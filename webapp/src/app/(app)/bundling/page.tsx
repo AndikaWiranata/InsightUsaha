@@ -1,16 +1,25 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { analyze } from '@/lib/analysis';
 import * as F from '@/lib/format';
 import { Icon } from '@/components/icon';
 import { PeriodHead } from '@/components/period-head';
-import { EmptyData, Notice, ProRequired } from '@/components/ui';
+import { EmptyData, Notice, PageLoading, ProRequired } from '@/components/ui';
 import { loadContext, str } from '../page-data';
 import { saveBundlingSettings } from './actions';
 
 export const metadata: Metadata = { title: 'Paket bundling' };
 
-export default async function Page({ searchParams }: PageProps<'/bundling'>) {
+export default function Page({ searchParams }: PageProps<'/bundling'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat analisis bundling..." />}>
+      <BundlingContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function BundlingContent({ searchParams }: { searchParams: PageProps<'/bundling'>['searchParams'] }) {
   const { acc, sp, period, minStart, hasData } = await loadContext(searchParams);
   if (!acc.isPro) return <ProRequired />;
   if (!hasData) return <EmptyData />;

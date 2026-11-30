@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { getAccount } from '@/lib/session';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import { simulated } from '@/lib/payment';
 import * as F from '@/lib/format';
+import { PageLoading } from '@/components/ui';
 import { simulatePay } from '../../actions';
 
 export const metadata: Metadata = { title: 'Simulasi pembayaran' };
@@ -15,7 +17,15 @@ const PAY_LABEL: Record<string, string> = {
   kedaluwarsa: 'Kedaluwarsa',
 };
 
-export default async function Page({ params }: PageProps<'/langganan/simulasi/[ref]'>) {
+export default function Page({ params }: PageProps<'/langganan/simulasi/[ref]'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat tagihan..." />}>
+      <PaymentSimulationContent params={params} />
+    </Suspense>
+  );
+}
+
+async function PaymentSimulationContent({ params }: { params: PageProps<'/langganan/simulasi/[ref]'>['params'] }) {
   if (!simulated()) notFound();
   const [{ ref }, acc] = await Promise.all([params, getAccount()]);
   const { data: pay } = await supabaseAdmin().from('payments').select('jumlah, ref_gateway, status, subscriptions!inner(business_id)')

@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ThemeToggle } from '@/components/client';
 
 export const metadata: Metadata = { title: 'Konfigurasi Supabase' };
 
 export default function SetupEnvPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+      <div className="mb-4 flex justify-end"><ThemeToggle /></div>
       <section className="card" aria-labelledby="setup-title">
         <p className="text-sm font-semibold text-brand">Konfigurasi aplikasi</p>
         <h1 id="setup-title" className="mt-2 text-2xl font-extrabold tracking-tight">Supabase belum terhubung</h1>

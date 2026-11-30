@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { getAccount } from '@/lib/session';
 import { supabaseServer } from '@/lib/supabase/server';
 import * as F from '@/lib/format';
 import { Icon } from '@/components/icon';
 import { ConfirmButton } from '@/components/client';
+import { PageLoading } from '@/components/ui';
 import { Uploader } from './uploader';
 import { deleteAll, deleteUpload } from './actions';
 
@@ -13,7 +15,15 @@ const STATUS: Record<string, [string, string]> = {
   selesai: ['bg-good-soft text-good-ink', 'Selesai'], gagal: ['bg-bad-soft text-bad-ink', 'Gagal'], diproses: ['border border-line text-ink-2', 'Diproses'],
 };
 
-export default async function Page({ searchParams }: PageProps<'/data'>) {
+export default function Page({ searchParams }: PageProps<'/data'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat data penjualan..." />}>
+      <SalesDataContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SalesDataContent({ searchParams }: { searchParams: PageProps<'/data'>['searchParams'] }) {
   const acc = await getAccount();
   const sb = await supabaseServer();
   const { data: uploads } = await sb.from('uploads')

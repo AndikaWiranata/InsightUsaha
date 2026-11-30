@@ -19,7 +19,7 @@ export default function Landing() {
           <Logo />
           <nav className="flex flex-wrap items-center gap-1" aria-label="Navigasi">
             <a href="#harga" className="btn-ghost">Harga</a>
-            <ThemeToggle className="hidden sm:inline-flex" />
+            <ThemeToggle className="shrink-0" />
             <Link href="/masuk" className="btn-ghost">Masuk</Link>
             <Link href="/daftar" className="btn-primary">Daftar gratis</Link>
           </nav>

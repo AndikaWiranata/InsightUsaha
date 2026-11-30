@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { analyze } from '@/lib/analysis';
 import * as F from '@/lib/format';
 import { query } from '@/lib/period';
 import { TrendChart } from '@/components/charts';
 import { PeriodHead } from '@/components/period-head';
-import { Change, EmptyData, Notice } from '@/components/ui';
+import { Change, EmptyData, Notice, PageLoading } from '@/components/ui';
 import { loadContext, str } from '../page-data';
 import { AiSummary } from './ai-summary';
 
@@ -13,7 +14,15 @@ export const metadata: Metadata = { title: 'Ringkasan' };
 
 const GRAN: Record<string, string> = { harian: 'hari', mingguan: 'minggu', bulanan: 'bulan' };
 
-export default async function Page({ searchParams }: PageProps<'/dashboard'>) {
+export default function Page({ searchParams }: PageProps<'/dashboard'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat ringkasan..." />}>
+      <DashboardContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function DashboardContent({ searchParams }: { searchParams: PageProps<'/dashboard'>['searchParams'] }) {
   const { acc, sp, period, minStart, hasData } = await loadContext(searchParams);
   if (!hasData) return <EmptyData />;
   const gran = str(sp.granularitas);

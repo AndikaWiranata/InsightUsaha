@@ -10,7 +10,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
     <div className="lg:flex">
       <header className="sticky top-0 z-30 border-b border-line bg-paper lg:fixed lg:inset-y-0 lg:w-60 lg:border-r lg:border-b-0">
         <div className="relative flex h-14 items-center justify-between px-4 lg:block lg:h-auto lg:px-0">
-          <Suspense fallback={<div className="lg:px-5 lg:pt-6 lg:pb-4"><Logo href="/" /></div>}><Nav /></Suspense>
+          <Suspense fallback={<div className="flex items-center justify-between gap-0 lg:flex-col lg:items-start lg:gap-2 lg:px-5 lg:pt-6 lg:pb-4"><Logo href="/" /><ThemeToggle className="shrink-0 px-1 text-xs lg:px-3 lg:text-sm" /></div>}><Nav /></Suspense>
         </div>
       </header>
       <main id="konten" className="min-w-0 flex-1 lg:pl-60">
@@ -30,7 +30,6 @@ const ANALISIS: [string, string, boolean][] = [
 
 const Footer = () => (
   <div className="mt-5 flex flex-wrap items-center gap-1 border-t border-line px-1 pt-4">
-    <ThemeToggle />
     <form action={signOut}><button className="btn-ghost">Keluar</button></form>
   </div>
 );
@@ -41,7 +40,7 @@ async function Nav() {
   if (who.role === 'admin') {
     return (
       <>
-        <div className="lg:px-5 lg:pt-6 lg:pb-4"><Logo href="/admin" /></div>
+        <div className="flex items-center justify-between gap-0 lg:flex-col lg:items-start lg:gap-2 lg:px-5 lg:pt-6 lg:pb-4"><Logo href="/admin" /><ThemeToggle className="shrink-0 px-1 text-xs lg:px-3 lg:text-sm" /></div>
         <MobileNav>
           <div className="mb-4 border-b border-line px-3 pb-4">
             <div className="truncate text-sm font-bold">{who.nama || 'Admin'}</div>
@@ -57,7 +56,7 @@ async function Nav() {
   const acc = await getAccount();
   return (
     <>
-      <div className="lg:px-5 lg:pt-6 lg:pb-4"><Logo href="/dashboard" /></div>
+      <div className="flex items-center justify-between gap-0 lg:flex-col lg:items-start lg:gap-2 lg:px-5 lg:pt-6 lg:pb-4"><Logo href="/dashboard" /><ThemeToggle className="shrink-0 px-1 text-xs lg:px-3 lg:text-sm" /></div>
       <MobileNav>
         <div className="mb-4 border-b border-line px-3 pb-4">
           <div className="truncate text-sm font-bold">{acc.business.nama_usaha}</div>

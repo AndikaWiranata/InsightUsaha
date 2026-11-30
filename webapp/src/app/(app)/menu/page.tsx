@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { analyze } from '@/lib/analysis';
 import * as F from '@/lib/format';
 import { query } from '@/lib/period';
 import { Icon } from '@/components/icon';
 import { PeriodHead } from '@/components/period-head';
-import { EmptyData, ProRequired } from '@/components/ui';
+import { EmptyData, PageLoading, ProRequired } from '@/components/ui';
 import type { Menu } from '@/lib/types';
 import { loadContext } from '../page-data';
 
@@ -16,7 +17,15 @@ const INFO: Record<string, [string, string]> = {
   Puzzle: ['Puzzle', 'Kurang laku, untung besar'], Dog: ['Dog', 'Kurang laku, untung tipis'],
 };
 
-export default async function Page({ searchParams }: PageProps<'/menu'>) {
+export default function Page({ searchParams }: PageProps<'/menu'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat klasifikasi menu..." />}>
+      <MenuAnalysisContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function MenuAnalysisContent({ searchParams }: { searchParams: PageProps<'/menu'>['searchParams'] }) {
   const { acc, period, minStart, hasData } = await loadContext(searchParams);
   if (!acc.isPro) return <ProRequired />;
   if (!hasData) return <EmptyData />;

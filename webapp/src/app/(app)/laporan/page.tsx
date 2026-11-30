@@ -1,13 +1,22 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { PeriodHead } from '@/components/period-head';
-import { EmptyData, ProRequired } from '@/components/ui';
+import { EmptyData, PageLoading, ProRequired } from '@/components/ui';
 import { label, query } from '@/lib/period';
 import { loadContext } from '../page-data';
 
 export const metadata: Metadata = { title: 'Laporan PDF' };
 
-export default async function Page({ searchParams }: PageProps<'/laporan'>) {
+export default function Page({ searchParams }: PageProps<'/laporan'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat laporan..." />}>
+      <ReportPageContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ReportPageContent({ searchParams }: { searchParams: PageProps<'/laporan'>['searchParams'] }) {
   const { acc, period, minStart, hasData } = await loadContext(searchParams);
   if (!acc.isPro) return <ProRequired />;
   if (!hasData) return <EmptyData />;

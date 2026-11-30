@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { analyze } from '@/lib/analysis';
 import * as F from '@/lib/format';
 import { label } from '@/lib/period';
 import { DayChart } from '@/components/charts';
 import { Icon } from '@/components/icon';
 import { PeriodHead } from '@/components/period-head';
-import { EmptyData, Notice } from '@/components/ui';
+import { EmptyData, Notice, PageLoading } from '@/components/ui';
 import type { Slot } from '@/lib/types';
 import { loadContext } from '../page-data';
 
@@ -18,7 +19,15 @@ function cellStyle(v: number, max: number) {
   return { background: `var(--heat-${i})`, color: `var(--heat-ink-${i})` };
 }
 
-export default async function Page({ searchParams }: PageProps<'/waktu'>) {
+export default function Page({ searchParams }: PageProps<'/waktu'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat analisis waktu..." />}>
+      <TimeAnalysisContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function TimeAnalysisContent({ searchParams }: { searchParams: PageProps<'/waktu'>['searchParams'] }) {
   const { period, minStart, hasData } = await loadContext(searchParams);
   if (!hasData) return <EmptyData />;
   const { waktu: w } = await analyze(['waktu'], period);

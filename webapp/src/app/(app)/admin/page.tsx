@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { getRole } from '@/lib/session';
 import { supabaseAdmin } from '@/lib/supabase/server';
 import * as F from '@/lib/format';
 import { ConfirmButton } from '@/components/client';
-import { Notice } from '@/components/ui';
+import { Notice, PageLoading } from '@/components/ui';
 import { setPlan } from './actions';
 import { str } from '../page-data';
 
@@ -14,7 +15,15 @@ export const metadata: Metadata = { title: 'Panel admin' };
 const JENIS: Record<string, string> = { ai: 'API AI', impor: 'Impor', pembayaran: 'Pembayaran', analitik: 'Analitik' };
 
 /** F11. Membaca lintas usaha dengan secret key, jadi akses dicek di sini (role admin), bukan oleh RLS. */
-export default async function Page({ searchParams }: PageProps<'/admin'>) {
+export default function Page({ searchParams }: PageProps<'/admin'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat panel admin..." />}>
+      <AdminContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function AdminContent({ searchParams }: { searchParams: PageProps<'/admin'>['searchParams'] }) {
   const [who, sp] = await Promise.all([getRole(), searchParams]);
   if (who.role !== 'admin') notFound();
   const db = supabaseAdmin();

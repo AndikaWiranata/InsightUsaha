@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { analyze } from '@/lib/analysis';
 import * as F from '@/lib/format';
 import { query } from '@/lib/period';
 import { supabaseServer } from '@/lib/supabase/server';
 import { Icon } from '@/components/icon';
 import { PeriodHead } from '@/components/period-head';
-import { EmptyData, Notice, ProductLabel } from '@/components/ui';
+import { EmptyData, Notice, PageLoading, ProductLabel } from '@/components/ui';
 import { loadContext, str } from '../page-data';
 import { HppUpload } from './hpp-upload';
 import { saveHpp } from './actions';
@@ -15,7 +16,15 @@ export const metadata: Metadata = { title: 'Produk' };
 
 const FILTERS: [string, string][] = [['', 'Semua'], ['Naik', 'Naik'], ['Stabil', 'Stabil'], ['Turun', 'Turun'], ['Produk Baru', 'Baru'], ['tanpa', 'Data sedikit']];
 
-export default async function Page({ searchParams }: PageProps<'/produk'>) {
+export default function Page({ searchParams }: PageProps<'/produk'>) {
+  return (
+    <Suspense fallback={<PageLoading label="Memuat produk..." />}>
+      <ProdukContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function ProdukContent({ searchParams }: { searchParams: PageProps<'/produk'>['searchParams'] }) {
   const { sp, period, minStart, hasData } = await loadContext(searchParams);
   const sb = await supabaseServer();
   const { data: products } = await sb.from('products').select('id, nama, kategori, hpp').order('nama');
